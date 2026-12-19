@@ -35,11 +35,11 @@ public class BitStreamer
 
     public BitStreamer Next()
     {
-        if (_stream is not null)
-        {
-            _stream.ReadExactly(_bytes.Span);
-            Position = 0;
-        }
+        if (_stream is null) return this
+
+        _bytes.Span.Clear();
+        _stream.ReadAtLeast(_bytes.Span, _bytes.Length, false);
+        Position = 0;
 
         return this;
     }
@@ -51,7 +51,7 @@ public class BitStreamer
         int consumedBytes = (int)(Position / 8);
 
         byte[] newBytes = new byte[consumedBytes];
-        _stream.ReadExactly(newBytes);
+        _stream.ReadAtLeast(_bytes.Span, _bytes.Length, false);
 
         byte[] swap =
         [

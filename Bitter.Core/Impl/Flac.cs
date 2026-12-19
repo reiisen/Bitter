@@ -7,7 +7,7 @@ using Bitter.Core.Utils;
 
 namespace Bitter.Core.Impl;
 
-public enum MetadataType
+public enum MetadataBlockType
 {
     StreamInfo = 0,
     Padding = 1,
@@ -22,7 +22,7 @@ public enum MetadataType
     Reserved = 255,
 }
 
-public enum MetadataFlag
+public enum MetadataBlockFlag
 {
     Follow,
     Last,
@@ -62,32 +62,46 @@ public class FlacDecoder
         return false;
     }
 
-    internal MetadataType GetMetadataType()
+    // Get the whole metadata size in bytes
+    internal int GetMetadataSize()
+    {
+        //          
+    }
+
+    // Positions the reader exactly at the
+    // first bit of data block
+    internal void SkipMetadata()
+    {
+        // assuming the position is 0 (start of file)
+        
+    }
+
+    internal MetadataBlockType GetMetadataBlockType()
     {
         _stream.ReadBits(3 * 8);
 
         if ((_stream.Result >= 0 && _stream.Result <= 6) || _stream.Result == 127)
         {
-            return (MetadataType)_stream.Result;
+            return (MetadataBlockType)_stream.Result;
         }
         
-        return (MetadataType)255;
+        return (MetadataBlockType)255;
     }
 
 
-    internal MetadataFlag GetMetadataFlag()
+    internal MetadataBlockFlag GetMetadataBlockFlag()
     {
         _stream.ReadBits(1);
         
         if (_stream.Result == 0)
         {
-            return MetadataFlag.Follow;
+            return MetadataBlockFlag.Follow;
         }
         
-        return MetadataFlag.Last;
+        return MetadataBlockFlag.Last;
     }
 
-    internal int GetMetadataSize()
+    internal int GetMetadataBlockSize()
     {
         return (int)_stream.ReadBits(7).Result; 
     }
