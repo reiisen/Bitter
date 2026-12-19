@@ -14,6 +14,7 @@ public class BitStreamer
     public long Result;
 
     internal Memory<byte> TestingBuffer => _bytes;
+    
 
     public BitStreamer()
     {
@@ -59,6 +60,12 @@ public class BitStreamer
         ];
         _bytes = swap;
         Position %= 8;
+        return this;
+    }
+
+    public BitStreamer SetPosition(uint position)
+    {
+        Position = position;
         return this;
     }
 

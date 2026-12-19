@@ -9,7 +9,7 @@ namespace Bitter.Core.Impl;
 
 public enum MetadataType
 {
-    Streaminfo = 0,
+    StreamInfo = 0,
     Padding = 1,
     Application = 2,
     SeekTable = 3,
@@ -30,26 +30,31 @@ public enum MetadataFlag
 
 public class FlacDecoder
 {
-    private BitStreamer Streamer;
-    private byte[] Buffer;
-    public string Path => Streamer.Path;
+    private BitStreamer _stream;
+    private byte[] _buffer;
+    public string Path => _stream.Path;
+
+    internal BitStreamer ReadBits(uint n) => _stream.ReadBits(n); 
+    internal BitStreamer Next() => _stream.Next(); 
+    internal BitStreamer NextPreserve() => _stream.NextPreserve(); 
+    internal BitStreamer SetPosition(uint position) => _stream.SetPosition(position); 
 
     public FlacDecoder(string path) 
     {
-        Streamer = new BitStreamer(path);      
-        Buffer = new byte[1024];  
-        Streamer.Next();
+        _stream = new BitStreamer(path);      
+        _buffer = new byte[1024];  
+        _stream.Next();
     }
 
     // check if the fLaC
     internal bool CheckSign() 
     {
         ReadOnlySpan<byte> flacSign = Encoding.UTF8.GetBytes("fLaC");
-        Streamer.ReadBits(4 * 8);
+        _stream.ReadBits(4 * 8);
 
         long raw = BinaryPrimitives.ReadInt32BigEndian(flacSign);
 
-        if (Streamer.Result == raw)  
+        if (_stream.Result == raw)  
         {
             return true;
         }
@@ -59,11 +64,11 @@ public class FlacDecoder
 
     internal MetadataType GetMetadataType()
     {
-        Streamer.ReadBits(3 * 8);
+        _stream.ReadBits(3 * 8);
 
-        if ((Streamer.Result >= 0 && Streamer.Result <= 6) || Streamer.Result == 127)
+        if ((_stream.Result >= 0 && _stream.Result <= 6) || _stream.Result == 127)
         {
-            return (MetadataType)Streamer.Result;
+            return (MetadataType)_stream.Result;
         }
         
         return (MetadataType)255;
@@ -72,9 +77,9 @@ public class FlacDecoder
 
     internal MetadataFlag GetMetadataFlag()
     {
-        Streamer.ReadBits(1);
+        _stream.ReadBits(1);
         
-        if (Streamer.Result == 0)
+        if (_stream.Result == 0)
         {
             return MetadataFlag.Follow;
         }
@@ -82,9 +87,8 @@ public class FlacDecoder
         return MetadataFlag.Last;
     }
 
-
     internal int GetMetadataSize()
     {
-        return (int)Streamer.ReadBits(7).Result; 
+        return (int)_stream.ReadBits(7).Result; 
     }
 }

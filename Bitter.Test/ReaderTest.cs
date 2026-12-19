@@ -1,6 +1,8 @@
 using Bitter.Core.Utils;
 using FluentAssertions;
 
+namespace Bitter.Test;
+
 public class BitStreamerTest
 {
     private static readonly byte[] TestBytes =
@@ -42,8 +44,8 @@ public class BitStreamerTest
 
         streamer.ReadBits(0);
 
-        streamer.Res.Should().Be(0);
-        streamer.Pos.Should().Be(0);
+        streamer.Result.Should().Be(0);
+        streamer.Position.Should().Be(0);
     }
 
     [Fact]
@@ -53,8 +55,8 @@ public class BitStreamerTest
 
         streamer.ReadBits(1);
 
-        streamer.Res.Should().Be(1);
-        streamer.Pos.Should().Be(1);
+        streamer.Result.Should().Be(1);
+        streamer.Position.Should().Be(1);
     }
 
     [Fact]
@@ -64,8 +66,8 @@ public class BitStreamerTest
 
         streamer.ReadBits(8);
 
-        streamer.Res.Should().Be(0b10110110);
-        streamer.Pos.Should().Be(8);
+        streamer.Result.Should().Be(0b10110110);
+        streamer.Position.Should().Be(8);
     }
 
     [Fact]
@@ -75,8 +77,8 @@ public class BitStreamerTest
 
         streamer.ReadBits(4);
 
-        streamer.Res.Should().Be(0b1011);
-        streamer.Pos.Should().Be(4);
+        streamer.Result.Should().Be(0b1011);
+        streamer.Position.Should().Be(4);
     }
 
     [Fact]
@@ -84,11 +86,11 @@ public class BitStreamerTest
     {
         var streamer = CreateStreamer();
 
-        streamer.Pos = 4;
+        streamer.Position = 4;
         streamer.ReadBits(4);
 
-        streamer.Res.Should().Be(0b0110);
-        streamer.Pos.Should().Be(8);
+        streamer.Result.Should().Be(0b0110);
+        streamer.Position.Should().Be(8);
     }
 
     [Fact]
@@ -96,11 +98,11 @@ public class BitStreamerTest
     {
         var streamer = CreateStreamer();
 
-        streamer.Pos = 6;
+        streamer.Position = 6;
         streamer.ReadBits(4);
 
-        streamer.Res.Should().Be(0b1001);
-        streamer.Pos.Should().Be(10);
+        streamer.Result.Should().Be(0b1001);
+        streamer.Position.Should().Be(10);
     }
 
     [Fact]
@@ -110,8 +112,8 @@ public class BitStreamerTest
 
         streamer.ReadBits(16);
 
-        streamer.Res.Should().Be(0xB669);
-        streamer.Pos.Should().Be(16);
+        streamer.Result.Should().Be(0xB669);
+        streamer.Position.Should().Be(16);
     }
 
     [Fact]
@@ -119,11 +121,11 @@ public class BitStreamerTest
     {
         var streamer = CreateStreamer();
 
-        streamer.Pos = 4;
+        streamer.Position = 4;
         streamer.ReadBits(16);
 
-        streamer.Res.Should().Be(0x669C);
-        streamer.Pos.Should().Be(20);
+        streamer.Result.Should().Be(0x669C);
+        streamer.Position.Should().Be(20);
     }
 
     [Fact]
@@ -133,8 +135,8 @@ public class BitStreamerTest
 
         streamer.ReadBits(32);
 
-        streamer.Res.Should().Be(0xB669C3F0);
-        streamer.Pos.Should().Be(32);
+        streamer.Result.Should().Be(0xB669C3F0);
+        streamer.Position.Should().Be(32);
     }
 
     [Fact]
@@ -143,11 +145,11 @@ public class BitStreamerTest
         var streamer = CreateStreamer();
         uint end = (uint)(streamer.TestingBuffer.Length * 8);
 
-        streamer.Pos = end;
+        streamer.Position = end;
         streamer.ReadBits(8);
 
-        streamer.Res.Should().Be(0);
-        streamer.Pos.Should().Be(end + 8);
+        streamer.Result.Should().Be(0);
+        streamer.Position.Should().Be(end + 8);
     }
 
     [Fact]
@@ -156,12 +158,12 @@ public class BitStreamerTest
         var streamer = CreateStreamer();
 
         streamer.TestingBuffer.Span[^1] = 0b00001111;
-        streamer.Pos = (uint)(streamer.TestingBuffer.Length * 8 - 4);
+        streamer.Position = (uint)(streamer.TestingBuffer.Length * 8 - 4);
 
         streamer.ReadBits(16);
 
-        streamer.Res.Should().Be(0b1111000000000000);
-        streamer.Pos.Should().Be((uint)(streamer.TestingBuffer.Length * 8 + 12));
+        streamer.Result.Should().Be(0b1111000000000000);
+        streamer.Position.Should().Be((uint)(streamer.TestingBuffer.Length * 8 + 12));
     }
 
     [Fact]
@@ -170,15 +172,15 @@ public class BitStreamerTest
         var streamer = CreateStreamer();
         uint end = (uint)(streamer.TestingBuffer.Length * 8);
 
-        streamer.Pos = end;
+        streamer.Position = end;
 
         streamer.ReadBits(8);
-        streamer.Res.Should().Be(0);
+        streamer.Result.Should().Be(0);
 
         streamer.ReadBits(16);
-        streamer.Res.Should().Be(0);
+        streamer.Result.Should().Be(0);
 
-        streamer.Pos.Should().Be(end + 24);
+        streamer.Position.Should().Be(end + 24);
     }
 
     [Fact]
@@ -187,26 +189,26 @@ public class BitStreamerTest
         var streamer = CreateStreamer();
 
         streamer.ReadBits(4);
-        streamer.Res.Should().Be(0b1011);
+        streamer.Result.Should().Be(0b1011);
 
         streamer.ReadBits(4);
-        streamer.Res.Should().Be(0b0110);
+        streamer.Result.Should().Be(0b0110);
 
         streamer.ReadBits(8);
-        streamer.Res.Should().Be(0b01101001);
+        streamer.Result.Should().Be(0b01101001);
 
-        streamer.Pos.Should().Be(16);
+        streamer.Position.Should().Be(16);
     }
 
     [Fact]
     public void NextPreserve_NullStream_DoesNothing()
     {
         var streamer = CreateStreamer();
-        streamer.Pos = 20;
+        streamer.Position = 20;
 
         streamer.NextPreserve();
 
-        streamer.Pos.Should().Be(20);
+        streamer.Position.Should().Be(20);
         streamer.TestingBuffer.Span[..TestBytes.Length].ToArray().Should().Equal(TestBytes);
     }
 
@@ -219,17 +221,17 @@ public class BitStreamerTest
         var streamer = new BitStreamer(path);
         streamer.Next();
 
-        streamer.Pos = 5;
+        streamer.Position = 5;
         streamer.NextPreserve();
 
-        streamer.Pos.Should().Be(5);
+        streamer.Position.Should().Be(5);
         streamer.TestingBuffer.ToArray().Should().Equal(data[..bufLen]);
 
         // Verify the stream cursor did not advance
-        streamer.Pos = (uint)(bufLen * 8);
+        streamer.Position = (uint)(bufLen * 8);
         streamer.NextPreserve();
 
-        streamer.Pos.Should().Be(0);
+        streamer.Position.Should().Be(0);
         streamer.TestingBuffer.ToArray().Should().Equal(data[bufLen..(bufLen * 2)]);
 
         streamer.Close();
@@ -249,17 +251,17 @@ public class BitStreamerTest
         var streamer = new BitStreamer(path);
         streamer.Next();
 
-        streamer.Pos = (uint)(consumed * 8 + 5);
+        streamer.Position = (uint)(consumed * 8 + 5);
         streamer.NextPreserve();
 
-        streamer.Pos.Should().Be(5);
+        streamer.Position.Should().Be(5);
         streamer.TestingBuffer.Length.Should().Be(bufLen);
         streamer.TestingBuffer.ToArray().Should().Equal(data[consumed..(consumed + bufLen)]);
 
         // Remaining 3 bits of byte 0 (101) + all 8 bits of byte 1 (11001010)
         streamer.ReadBits(11);
-        streamer.Res.Should().Be(0b_101_11001010);
-        streamer.Pos.Should().Be(16);
+        streamer.Result.Should().Be(0b_101_11001010);
+        streamer.Position.Should().Be(16);
 
         streamer.Close();
         File.Delete(path);
@@ -276,10 +278,10 @@ public class BitStreamerTest
         var streamer = new BitStreamer(path);
         streamer.Next();
 
-        streamer.Pos = consumed * 8;
+        streamer.Position = consumed * 8;
         streamer.NextPreserve();
 
-        streamer.Pos.Should().Be(0);
+        streamer.Position.Should().Be(0);
         streamer.TestingBuffer.Length.Should().Be(bufLen);
         streamer.TestingBuffer.ToArray().Should().Equal(data[consumed..(consumed + bufLen)]);
 
@@ -297,14 +299,14 @@ public class BitStreamerTest
         var streamer = new BitStreamer(path);
         streamer.Next();
 
-        streamer.Pos = 500 * 8 + 3;
+        streamer.Position = 500 * 8 + 3;
         streamer.NextPreserve();
-        streamer.Pos.Should().Be(3);
+        streamer.Position.Should().Be(3);
 
-        streamer.Pos += 400 * 8 + 3; // lands on bit 6 of byte 400 (offset 900 in file)
+        streamer.Position += 400 * 8 + 3; // lands on bit 6 of byte 400 (offset 900 in file)
         streamer.NextPreserve();
 
-        streamer.Pos.Should().Be(6);
+        streamer.Position.Should().Be(6);
         streamer.TestingBuffer.ToArray().Should().Equal(data[900..(900 + bufLen)]);
 
         streamer.Close();
