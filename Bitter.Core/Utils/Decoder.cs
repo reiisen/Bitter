@@ -9,8 +9,9 @@ public class BitStreamer
 {
     private Memory<byte> _bytes;
     private FileStream _stream;
-    public uint Pos;
-    public ulong Res;
+    public string Path => _stream.Name;
+    public uint Position;
+    public long Result;
 
     internal Memory<byte> TestingBuffer => _bytes;
 
@@ -18,8 +19,8 @@ public class BitStreamer
     {
         byte[] buf = new byte[1028];
         _bytes = buf;
-        Pos = 0;
-        Res = 0;
+        Position = 0;
+        Result = 0;
     }
 
     public BitStreamer(string path)
@@ -27,25 +28,26 @@ public class BitStreamer
         Open(path);
         byte[] buf = new byte[1028];
         _bytes = buf;
-        Pos = 0;
-        Res = 0;
+        Position = 0;
+        Result = 0;
     }
 
-    public void Next()
+    public BitStreamer Next()
     {
         if (_stream is not null)
         {
             _stream.ReadExactly(_bytes.Span);
-            Pos = 0;
+            Position = 0;
         }
+
+        return this;
     }
 
-    public void NextPreserve()
+    public BitStreamer NextPreserve()
     {
-        if (_stream is null) return;
+        if (_stream is null) return this;
 
-        int consumedBytes = (int)(Pos / 8);
-        if (consumedBytes == 0) return;
+        int consumedBytes = (int)(Position / 8);
 
         byte[] newBytes = new byte[consumedBytes];
         _stream.ReadExactly(newBytes);
@@ -56,12 +58,14 @@ public class BitStreamer
             .. newBytes
         ];
         _bytes = swap;
-        Pos %= 8;
+        Position %= 8;
+        return this;
     }
 
-    public void Open(string path)
+    public BitStreamer Open(string path)
     {
         _stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return this;
     }
 
 
@@ -76,12 +80,12 @@ public class BitStreamer
     // Reads n-th bit from slice and returns the resulting bit
     // Never fails and have defined behavior
     // Undefined behaviour will always return 0
-    private int ReadBit(uint bitPos)
+    private int ReadBit(uint bitPosition)
     {
-        if (bitPos < _bytes.Length * 8)
+        if (bitPosition < _bytes.Length * 8)
         {
-            int i = (int)bitPos / 8;
-            byte shift = (byte)(7 - (bitPos % 8));
+            int i = (int)bitPosition / 8;
+            byte shift = (byte)(7 - (bitPosition % 8));
             int result = _bytes.Span[i] >> shift;
             return result & 1;
         }
@@ -89,9 +93,9 @@ public class BitStreamer
     }
 
     // Reads n bits and store the resulting bits as uint
-    public void ReadBits(uint n)
+    public BitStreamer ReadBits(uint n)
     {
-        long remaining = _bytes.Length * 8 - Pos;
+        long remaining = _bytes.Length * 8 - Position;
 
         if (remaining == 0)
         {
@@ -102,14 +106,15 @@ public class BitStreamer
             NextPreserve();
         }
 
-        ulong value = 0;
+        long value = 0;
         for (uint i = 0; i < n; i++)
         {
-            ulong bit = (ulong)ReadBit(Pos + i);
+            long bit = (long)ReadBit(Position + i);
             value <<= 1;
             value |= bit;
         }
-        Pos += n;
-        Res = value;
+        Position += n;
+        Result = value;
+        return this;
     }
 }
