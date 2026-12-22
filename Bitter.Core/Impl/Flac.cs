@@ -22,10 +22,23 @@ public enum MetadataBlockType
     Reserved = 255,
 }
 
-public enum MetadataBlockFlag
+public enum MetadataBlockFlag : byte
 {
     Follow,
     Last,
+}
+
+public struct StreamInfo
+{
+    public int MinBlockSize;
+    public int MaxBlockSize;
+    public int MinFrameSize;
+    public int MaxFrameSize;
+    public int SampleRate;
+    public int ChannelCount;
+    public int BitDepth;
+    public long TotalSamples;
+    public byte[] Checksum;
 }
 
 public class FlacDecoder
@@ -34,10 +47,14 @@ public class FlacDecoder
     private byte[] _buffer;
     public string Path => _stream.Path;
 
+    internal BitStreamer GetStream() => _stream;
     internal BitStreamer ReadBits(uint n) => _stream.ReadBits(n); 
     internal BitStreamer Next() => _stream.Next(); 
     internal BitStreamer NextPreserve() => _stream.NextPreserve(); 
-    internal BitStreamer SetPosition(uint position) => _stream.SetPosition(position); 
+    internal BitStreamer Forward(uint n) => _stream.Forward(n); 
+
+    // size in bytes
+    const int StreamInfoSize = 34 * 8;
 
     public FlacDecoder(string path) 
     {
@@ -62,19 +79,6 @@ public class FlacDecoder
         return false;
     }
 
-    // Get the whole metadata size in bytes
-    internal int GetMetadataSize()
-    {
-        //          
-    }
-
-    // Positions the reader exactly at the
-    // first bit of data block
-    internal void SkipMetadata()
-    {
-        // assuming the position is 0 (start of file)
-        
-    }
 
     internal MetadataBlockType GetMetadataBlockType()
     {
@@ -104,5 +108,63 @@ public class FlacDecoder
     internal int GetMetadataBlockSize()
     {
         return (int)_stream.ReadBits(7).Result; 
+    }
+
+    internal StreamInfo ParseStreamInfo()
+    {
+        // assumes position is at the start of the first metadata block's data section
+        StreamInfo info = default; 
+
+        uint posBefore = _stream.Position;
+
+        info.MinBlockSize = (int)_stream.ReadValue64(16);
+        info.MaxBlockSize = (int)_stream.ReadValue64(16);
+        info.MinFrameSize = (int)_stream.ReadValue64(24);
+        info.MaxFrameSize = (int)_stream.ReadValue64(24);
+        info.SampleRate = (int)_stream.ReadValue64(20);
+        info.ChannelCount = (int)_stream.ReadValue64(3);
+        info.BitDepth = (int)_stream.ReadValue64(5);
+        info.TotalSamples = _stream.ReadValue64(36);
+
+        Int128 checksum = _stream.ReadValueExactly128();
+
+        byte[] bytes = BitConverter.GetBytes(checksum);
+        if (BitConverter.IsLittleEndian)
+            Array.Reverse(bytes);
+        byte[] resultBytes = bytes;
+
+        if (resultBytes.Length != 16)
+        {
+            throw new Exception("Error parsing song checksum");
+        }
+
+        info.Checksum = resultBytes;
+
+        if (_stream.Position - posBefore != StreamInfoSize) 
+        {
+            throw new Exception("Malformed STREAMINFO");
+        }
+
+        return info;
+    }
+
+    // Positions the reader exactly at the
+    // first bit of data block
+    internal void SkipMetadata()
+    {
+        MetadataBlockFlag flag = MetadataBlockFlag.Follow;
+        uint size = 0;
+
+        _stream.Forward(4 * 8);
+
+        while (flag == MetadataBlockFlag.Follow)
+        {
+            flag = (MetadataBlockFlag)_stream.ReadValueBit(); 
+
+            _stream.ReadBits(7);
+            size = (uint)_stream.ReadValue64(3 * 8); 
+
+            _stream.Forward(size * 8);
+        }
     }
 }

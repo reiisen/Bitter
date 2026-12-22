@@ -22,20 +22,11 @@ public class FlacDecoderTest {
     }
 
     [Fact]
-    public void GetMetadataType_StreamInfo_ReturnsZero() 
+    public void GetMetadataBlockType_StreamInfo_ReturnsZero() 
     {
         FlacDecoder decoder = new FlacDecoder(filePath);
         decoder.ReadBits(4 * 8);
 
-        decoder.GetMetadataType().Should().Be(MetadataType.StreamInfo);
-    }
-
-    [Fact]
-    public void GetMetadataType_StreamInfo_ReturnsZero() 
-    {
-        FlacDecoder decoder = new FlacDecoder(filePath);
-        decoder.ReadBits(4 * 8);
-
-        decoder.GetMetadataType().Should().Be(MetadataType.StreamInfo);
+        decoder.GetMetadataBlockType().Should().Be(MetadataBlockType.StreamInfo);
     }
 }

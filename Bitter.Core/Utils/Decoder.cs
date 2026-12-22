@@ -8,7 +8,7 @@ namespace Bitter.Core.Utils;
 public class BitStreamer
 {
     private Memory<byte> _bytes;
-    private FileStream _stream;
+    internal FileStream _stream;
     public string Path => _stream.Name;
     public uint Position;
     public long Result;
@@ -18,7 +18,7 @@ public class BitStreamer
 
     public BitStreamer()
     {
-        byte[] buf = new byte[1028];
+        byte[] buf = new byte[1024];
         _bytes = buf;
         Position = 0;
         Result = 0;
@@ -27,7 +27,7 @@ public class BitStreamer
     public BitStreamer(string path)
     {
         Open(path);
-        byte[] buf = new byte[1028];
+        byte[] buf = new byte[1024];
         _bytes = buf;
         Position = 0;
         Result = 0;
@@ -35,7 +35,7 @@ public class BitStreamer
 
     public BitStreamer Next()
     {
-        if (_stream is null) return this
+        if (_stream is null) return this;
 
         _bytes.Span.Clear();
         _stream.ReadAtLeast(_bytes.Span, _bytes.Length, false);
@@ -48,10 +48,12 @@ public class BitStreamer
     {
         if (_stream is null) return this;
 
+        if (Position == 0) return Next();
+
         int consumedBytes = (int)(Position / 8);
 
         byte[] newBytes = new byte[consumedBytes];
-        _stream.ReadAtLeast(_bytes.Span, _bytes.Length, false);
+        _stream.ReadAtLeast(newBytes, newBytes.Length, false);
 
         byte[] swap =
         [
@@ -60,12 +62,7 @@ public class BitStreamer
         ];
         _bytes = swap;
         Position %= 8;
-        return this;
-    }
 
-    public BitStreamer SetPosition(uint position)
-    {
-        Position = position;
         return this;
     }
 
@@ -83,6 +80,7 @@ public class BitStreamer
             _stream.Close();
         }
     }
+
 
     // Reads n-th bit from slice and returns the resulting bit
     // Never fails and have defined behavior
@@ -120,8 +118,83 @@ public class BitStreamer
             value <<= 1;
             value |= bit;
         }
+
         Position += n;
         Result = value;
+
         return this;
+    }
+
+    // Moves the position forward in bits
+    public BitStreamer Forward(uint n)
+    {
+        uint bitsToBeMoved = n;
+        uint remainderInBits = (uint)_bytes.Length * 8 - Position;
+
+        if (bitsToBeMoved <= remainderInBits)
+        {
+            Position += bitsToBeMoved;
+            return this;
+        }
+        
+        // pad this first
+        Position += remainderInBits;
+        bitsToBeMoved -= remainderInBits;
+
+        Next();
+
+        while (bitsToBeMoved > (uint)_bytes.Length * 8)
+        {
+            Next();
+            bitsToBeMoved -= (uint)_bytes.Length * 8;
+        }
+
+        Position += bitsToBeMoved;
+        return this;
+    }
+
+    public byte ReadValueBit()
+    {
+        return (byte)ReadBits(1).Result;
+    }
+
+    public byte ReadValueByte()
+    {
+        return (byte)ReadBits(8).Result;
+    }
+
+    public long ReadValue64(uint n)
+    {
+        if (n > 64 || n < 0) return 0;
+
+        return ReadBits(n).Result;
+    }
+
+    public long ReadValueExactly64()
+    {
+        ReadBits(64);
+        return Result;
+    }
+
+    public Int128 ReadValue128(uint n)
+    {
+        if (n > 128 || n < 0) return 0;
+
+        if (n <= 64) return ReadValue64(n);
+
+        uint remainder = n - 64;
+
+        Int128 one = (Int128)(ulong)ReadValueExactly64();
+        Int128 two = (Int128)(ulong)ReadValue64(remainder);
+
+        return (one << (int)remainder) | two;
+    }
+
+    public Int128 ReadValueExactly128()
+    {
+        Int128 one = (Int128)(ulong)ReadValueExactly64();
+        Int128 two = (Int128)(ulong)ReadValueExactly64();
+
+        return (one << 64) | two;
     }
 }
