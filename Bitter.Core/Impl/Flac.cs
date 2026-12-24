@@ -28,6 +28,12 @@ public enum MetadataBlockFlag : byte
     Last,
 }
 
+public enum BlockingType
+{
+    Fixed,
+    Variable,
+}
+
 public struct StreamInfo
 {
     public int MinBlockSize;
@@ -91,7 +97,6 @@ public class FlacDecoder
         
         return (MetadataBlockType)255;
     }
-
 
     internal MetadataBlockFlag GetMetadataBlockFlag()
     {
@@ -166,5 +171,26 @@ public class FlacDecoder
 
             _stream.Forward(size * 8);
         }
+
+        _stream.Forward(1);
+    }
+
+    internal bool CheckSyncCode()
+    {
+        _stream.ReadBits(15);
+
+        if (_stream.Result == 0b111111111111100)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    internal BlockingType GetBlockingType()
+    {
+        _stream.ReadBits(1);
+
+        return (BlockingType)_stream.Result;
     }
 }
